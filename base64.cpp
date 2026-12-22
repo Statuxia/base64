@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <vector>
 #include <string>
+#include <array>
 #include <stdexcept>
 
 static const std::string ALPHABET  {"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"};
@@ -30,10 +31,9 @@ struct byte_holder {
     explicit byte_holder(std::byte v) : value(v), undefined(false) {}
 };
 struct decode_result {
-    const std::byte *byte1;
-    const std::byte *byte2;
-    const std::byte *byte3;
-    const bool has_padding;
+    std::array<std::byte, 3> bytes{};
+    std::size_t size;
+    bool has_padding;
 };
 
 namespace {
@@ -95,11 +95,14 @@ namespace {
         const std::byte byte2 = group2.value << 4 | (group3.undefined ? ZERO : group3.value >> 2);
         const std::byte byte3 = (group3.undefined ? ZERO : group3.value << 6) | (group4.undefined ? ZERO : group4.value);
 
+        std::array<std::byte, 3> array = {byte1, byte2, byte3};
+        std::size_t size = 
+            group3.undefined ? 1 :
+            group4.undefined ? 2 :
+                               3;
+
         return decode_result{
-            &byte1,
-            byte2 == ZERO ? nullptr : &byte2,
-            byte3 == ZERO ? nullptr : &byte3,
-            has_padding
+            array, size, has_padding
         };
     }
 
@@ -171,9 +174,9 @@ std::vector<std::byte> decode(const std::string& source) {
         };
 
         const decode_result decode_result = decode_group(chars);
-        bytes.push_back(*decode_result.byte1);
-        if (decode_result.byte2 != nullptr) bytes.push_back(*decode_result.byte2);
-        if (decode_result.byte3 != nullptr) bytes.push_back(*decode_result.byte3);
+        for (std::size_t i{0}; i < decode_result.size; i++) {
+            bytes.push_back(decode_result.bytes[i]);
+        }
         has_padding = decode_result.has_padding | has_padding;
         index += 4;
     }
