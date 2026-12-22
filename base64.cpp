@@ -71,11 +71,13 @@ namespace {
         byte_holder group2 = convert_to_byte_holder(chars.char2);
         byte_holder group3;
         byte_holder group4;
-        bool has_padding{false};
+        bool has_padding{group2.undefined};
 
         if (*chars.char3 == PADDING) {
             has_padding = true;
             group3 = byte_holder{};
+        } else if (has_padding) {
+            throw std::invalid_argument("char after padding");
         } else {
             group3 = convert_to_byte_holder(chars.char3);
         }
@@ -104,8 +106,13 @@ namespace {
     byte_holder convert_to_byte_holder(const char *c) {return convert_to_byte_holder(c, false);};
     byte_holder convert_to_byte_holder(const char *c, bool no_padding) {
         if (no_padding && *c == PADDING) {
-            throw std::invalid_argument("illegal padding position");
+            throw std::invalid_argument("invalid padding position. wrong position");
         }
+        
+        if (*c == PADDING) {
+            return byte_holder();
+        }
+
         const std::size_t index = ALPHABET.find(*c);
         if (index == std::string::npos) {
             throw std::invalid_argument(std::string("char '") + *c + "' is not in base64 dictionary");
@@ -153,7 +160,7 @@ std::vector<std::byte> decode(const std::string& source) {
 
     while (index < source.size()) {
         if (has_padding) {
-            throw std::invalid_argument("illegal padding position");
+            throw std::invalid_argument("invalid padding position. wrong group");
         }
 
         const decode_chars chars = decode_chars{
