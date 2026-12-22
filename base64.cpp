@@ -68,7 +68,7 @@ namespace {
 
     decode_result decode_group(decode_chars chars) {
         byte_holder group1 = convert_to_byte_holder(chars.char1, true);
-        byte_holder group2 = convert_to_byte_holder(chars.char2);
+        byte_holder group2 = convert_to_byte_holder(chars.char2, true);
         byte_holder group3;
         byte_holder group4;
         bool has_padding{group2.undefined};

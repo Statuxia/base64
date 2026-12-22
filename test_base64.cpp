@@ -30,6 +30,7 @@ static const std::string MESSAGE_3_ENCODED_BROKEN = "dGVzd=A=";      // broken '
 static const std::string MESSAGE_3_ENCODED_BROKEN_2 = "dGV=zdA=";    // broken 'test' with padding in wrong group
 static const std::string MESSAGE_3_ENCODED_BROKEN_3 = "dGVzdA=";     // broken 'test' with non-multiple size
 static const std::string MESSAGE_3_ENCODED_BROKEN_4 = "dGV@zdA=";    // broken 'test' with char not in base64 dictionary
+static const std::string MESSAGE_3_ENCODED_BROKEN_5 = "dGVzd===";    // broken 'test' with 3 paddings
 const std::vector<std::byte> MESSAGE_0_BYTES = to_vector(MESSAGE_0); // 'hello world' vector
 const std::vector<std::byte> MESSAGE_1_BYTES = to_vector(MESSAGE_1); // 'hello world1' vector
 const std::vector<std::byte> MESSAGE_2_BYTES = to_vector(MESSAGE_2); // 'hello worl' vector
@@ -70,7 +71,7 @@ void decode_wrong_padding_position() {
     try {
         std::vector<std::byte> decoded_result = decode(MESSAGE_3_ENCODED_BROKEN);
     } catch (const std::invalid_argument& e) {
-        assert("char after padding" == std::string(e.what()));
+        assert("invalid padding position. wrong position" == std::string(e.what()));
         exception_caught = true;
     }
     assert(exception_caught);
@@ -104,6 +105,17 @@ void decode_char_not_in_dictionary() {
         std::vector<std::byte> decoded_result = decode(MESSAGE_3_ENCODED_BROKEN_4);
     } catch (const std::invalid_argument& e) {
         assert("char '@' is not in base64 dictionary" == std::string(e.what()));
+        exception_caught = true;
+    }
+    assert(exception_caught);
+}
+
+void decode_wrong_padding_amount() {
+    bool exception_caught = false;
+    try {
+        std::vector<std::byte> decoded_result = decode(MESSAGE_3_ENCODED_BROKEN_5);
+    } catch (const std::invalid_argument& e) {
+        assert("invalid padding position. wrong position" == std::string(e.what()));
         exception_caught = true;
     }
     assert(exception_caught);
@@ -150,6 +162,10 @@ int main() {
 
     std::cout << "decode_char_not_in_dictionary: ";
     decode_char_not_in_dictionary();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_wrong_padding_amount: ";
+    decode_wrong_padding_amount();
     std::cout << "✓" << std::endl;
 
     std::cout << "decode_valid: ";
