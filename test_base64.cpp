@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <stdexcept>
+#include <iostream>
 
 namespace {
     std::vector<std::byte> to_vector(std::string message) {
@@ -115,15 +116,43 @@ void decode_valid() {
 }
 
 int main() {
+    std::cout << "encode_empty_string: ";
     encode_empty_string();
-    encode_valid_no_padding();
-    encode_valid_one_padding();
-    encode_valid_two_padding();
+    std::cout << "✓" << std::endl;
 
+    std::cout << "encode_valid_no_padding: ";
+    encode_valid_no_padding();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "encode_valid_one_padding: ";
+    encode_valid_one_padding();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "encode_valid_two_padding: ";
+    encode_valid_two_padding();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_empty: ";
     decode_empty();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_wrong_padding_position: ";
     decode_wrong_padding_position();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_wrong_padding_group: ";
     decode_wrong_padding_group();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_wrong_size: ";
     decode_wrong_size();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_char_not_in_dictionary: ";
     decode_char_not_in_dictionary();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "decode_valid: ";
     decode_valid();
+    std::cout << "✓" << std::endl;
 }
