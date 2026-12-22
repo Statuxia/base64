@@ -27,7 +27,7 @@ std::cout << encoded << std::endl;
 const std::vector<std::byte> decoded_bytes = decode(encoded);
 std::string decoded_message;
 for (std::byte b : decoded_bytes) {
-    std::string.push_back(static_cast<char>(b));
+    decoded_message.push_back(static_cast<char>(b));
 }
 
 std::cout << decoded_message << std::endl;
