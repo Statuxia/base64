@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -14,11 +15,6 @@ static const std::byte SHIFT1{0b11};
 static const std::byte SHIFT2{0b1111};
 static const std::byte SHIFT3{0b111111};
 
-struct encode_bytes {
-    const std::byte *byte1;
-    const std::byte *byte2;
-    const std::byte *byte3;
-};
 struct decode_chars {
     const char *char1;
     const char *char2;
@@ -35,24 +31,22 @@ namespace {
 std::optional<std::byte> convert_to_byte_holder(const char *c);
 std::optional<std::byte> convert_to_byte_holder(const char *c, bool no_padding);
 
-std::string encode_group(const encode_bytes bytes) {
-    if (bytes.byte1 == nullptr) {
-        throw std::invalid_argument("byte1 is nullptr");
+std::string encode_group(const std::span<const std::byte> bytes) {
+    if (bytes.empty() || bytes.size() > 3) {
+        throw std::invalid_argument("group size must be between 1 and 3");
     }
 
     const std::optional<std::byte> group1 =
-        std::optional<std::byte>{*bytes.byte1 >> 2};
+        std::optional<std::byte>{bytes[0] >> 2};
     const std::optional<std::byte> group2 = std::optional<std::byte>{
-        ((*bytes.byte1 & SHIFT1) << 4) |
-        (bytes.byte2 == nullptr ? ZERO : *bytes.byte2 >> 4)};
-    const std::optional<std::byte> group3 = bytes.byte2 == nullptr
+        ((bytes[0] & SHIFT1) << 4) | (bytes.size() < 2 ? ZERO : bytes[1] >> 4)};
+    const std::optional<std::byte> group3 = bytes.size() < 2
         ? std::nullopt
-        : std::optional<std::byte>{
-              ((*bytes.byte2 & SHIFT2) << 2) |
-              (bytes.byte3 == nullptr ? ZERO : *bytes.byte3 >> 6)};
-    const std::optional<std::byte> group4 = bytes.byte3 == nullptr
+        : std::optional<std::byte>{((bytes[1] & SHIFT2) << 2) |
+                                   (bytes.size() < 3 ? ZERO : bytes[2] >> 6)};
+    const std::optional<std::byte> group4 = bytes.size() < 3
         ? std::nullopt
-        : std::optional<std::byte>{*bytes.byte3 & SHIFT3};
+        : std::optional<std::byte>{bytes[2] & SHIFT3};
 
     std::string encoded;
     encoded.push_back(ALPHABET[std::to_integer<int>(group1.value())]);
@@ -130,17 +124,16 @@ std::string encode(const std::vector<std::byte> &source) {
         return {};
     }
 
+    const std::span<const std::byte> view{source};
     const std::size_t size{source.size()};
     std::size_t index{0};
     std::string encoded{};
 
     while (index < size) {
-        const encode_bytes bytes{
-            &source.at(index),
-            index + 1 < size ? &source.at(index + 1) : nullptr,
-            index + 2 < size ? &source.at(index + 2) : nullptr};
+        const std::size_t count = std::min<std::size_t>(3, size - index);
+        const std::span<const std::byte> sub = view.subspan(index, count);
 
-        encoded += encode_group(bytes);
+        encoded += encode_group(sub);
         index += 3;
     }
 
