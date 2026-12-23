@@ -1,6 +1,7 @@
 #include "base64.h"
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -24,13 +25,6 @@ struct decode_chars {
     const char *char3;
     const char *char4;
 };
-struct byte_holder {
-    std::byte value{};
-    bool undefined{true};
-
-    byte_holder() = default;
-    explicit byte_holder(std::byte v) : value(v), undefined(false) {}
-};
 struct decode_result {
     std::array<std::byte, 3> bytes{};
     std::size_t size;
@@ -38,48 +32,50 @@ struct decode_result {
 };
 
 namespace {
-byte_holder convert_to_byte_holder(const char *c);
-byte_holder convert_to_byte_holder(const char *c, bool no_padding);
+std::optional<std::byte> convert_to_byte_holder(const char *c);
+std::optional<std::byte> convert_to_byte_holder(const char *c, bool no_padding);
 
 std::string encode_group(const encode_bytes bytes) {
     if (bytes.byte1 == nullptr) {
         throw std::invalid_argument("byte1 is nullptr");
     }
 
-    const byte_holder group1 = byte_holder{*bytes.byte1 >> 2};
-    const byte_holder group2 =
-        byte_holder{((*bytes.byte1 & SHIFT1) << 4) |
-                    (bytes.byte2 == nullptr ? ZERO : *bytes.byte2 >> 4)};
-    const byte_holder group3 = bytes.byte2 == nullptr
-        ? byte_holder{}
-        : byte_holder{((*bytes.byte2 & SHIFT2) << 2) |
-                      (bytes.byte3 == nullptr ? ZERO : *bytes.byte3 >> 6)};
-    const byte_holder group4 = bytes.byte3 == nullptr
-        ? byte_holder{}
-        : byte_holder{*bytes.byte3 & SHIFT3};
+    const std::optional<std::byte> group1 =
+        std::optional<std::byte>{*bytes.byte1 >> 2};
+    const std::optional<std::byte> group2 = std::optional<std::byte>{
+        ((*bytes.byte1 & SHIFT1) << 4) |
+        (bytes.byte2 == nullptr ? ZERO : *bytes.byte2 >> 4)};
+    const std::optional<std::byte> group3 = bytes.byte2 == nullptr
+        ? std::nullopt
+        : std::optional<std::byte>{
+              ((*bytes.byte2 & SHIFT2) << 2) |
+              (bytes.byte3 == nullptr ? ZERO : *bytes.byte3 >> 6)};
+    const std::optional<std::byte> group4 = bytes.byte3 == nullptr
+        ? std::nullopt
+        : std::optional<std::byte>{*bytes.byte3 & SHIFT3};
 
     std::string encoded;
-    encoded.push_back(ALPHABET[std::to_integer<int>(group1.value)]);
-    encoded.push_back(ALPHABET[std::to_integer<int>(group2.value)]);
-    encoded.push_back(group3.undefined
+    encoded.push_back(ALPHABET[std::to_integer<int>(group1.value())]);
+    encoded.push_back(ALPHABET[std::to_integer<int>(group2.value())]);
+    encoded.push_back(!group3.has_value()
                           ? PADDING
-                          : ALPHABET[std::to_integer<int>(group3.value)]);
-    encoded.push_back(group4.undefined
+                          : ALPHABET[std::to_integer<int>(group3.value())]);
+    encoded.push_back(!group4.has_value()
                           ? PADDING
-                          : ALPHABET[std::to_integer<int>(group4.value)]);
+                          : ALPHABET[std::to_integer<int>(group4.value())]);
     return encoded;
 }
 
 decode_result decode_group(decode_chars chars) {
-    byte_holder group1 = convert_to_byte_holder(chars.char1, true);
-    byte_holder group2 = convert_to_byte_holder(chars.char2, true);
-    byte_holder group3;
-    byte_holder group4;
-    bool has_padding{group2.undefined};
+    std::optional<std::byte> group1 = convert_to_byte_holder(chars.char1, true);
+    std::optional<std::byte> group2 = convert_to_byte_holder(chars.char2, true);
+    std::optional<std::byte> group3;
+    std::optional<std::byte> group4;
+    bool has_padding{!group2.has_value()};
 
     if (*chars.char3 == PADDING) {
         has_padding = true;
-        group3 = byte_holder{};
+        group3 = std::nullopt;
     } else if (has_padding) {
         throw std::invalid_argument("char after padding");
     } else {
@@ -88,35 +84,36 @@ decode_result decode_group(decode_chars chars) {
 
     if (*chars.char4 == PADDING) {
         has_padding = true;
-        group4 = byte_holder{};
+        group4 = std::nullopt;
     } else if (has_padding) {
         throw std::invalid_argument("char after padding");
     } else {
         group4 = convert_to_byte_holder(chars.char4);
     }
 
-    const std::byte byte1 = group1.value << 2 | group2.value >> 4;
-    const std::byte byte2 =
-        group2.value << 4 | (group3.undefined ? ZERO : group3.value >> 2);
-    const std::byte byte3 = (group3.undefined ? ZERO : group3.value << 6) |
-        (group4.undefined ? ZERO : group4.value);
+    const std::byte byte1 = group1.value() << 2 | group2.value() >> 4;
+    const std::byte byte2 = group2.value() << 4 |
+        (!group3.has_value() ? ZERO : group3.value() >> 2);
+    const std::byte byte3 = (!group3.has_value() ? ZERO : group3.value() << 6) |
+        (!group4.has_value() ? ZERO : group4.value());
 
     std::array<std::byte, 3> array = {byte1, byte2, byte3};
-    std::size_t size = group3.undefined ? 1 : group4.undefined ? 2 : 3;
+    std::size_t size = !group3.has_value() ? 1 : group4.has_value() ? 2 : 3;
 
     return decode_result{array, size, has_padding};
 }
 
-byte_holder convert_to_byte_holder(const char *c) {
+std::optional<std::byte> convert_to_byte_holder(const char *c) {
     return convert_to_byte_holder(c, false);
 };
-byte_holder convert_to_byte_holder(const char *c, bool no_padding) {
+std::optional<std::byte> convert_to_byte_holder(const char *c,
+                                                bool no_padding) {
     if (no_padding && *c == PADDING) {
         throw std::invalid_argument("invalid padding position. wrong position");
     }
 
     if (*c == PADDING) {
-        return byte_holder();
+        return std::nullopt;
     }
 
     const std::size_t index = ALPHABET.find(*c);
@@ -124,7 +121,7 @@ byte_holder convert_to_byte_holder(const char *c, bool no_padding) {
         throw std::invalid_argument(std::string("char '") + *c +
                                     "' is not in base64 dictionary");
     }
-    return byte_holder(std::byte(index));
+    return std::optional(std::byte(index));
 }
 } // namespace
 
