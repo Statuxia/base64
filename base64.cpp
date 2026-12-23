@@ -98,7 +98,7 @@ decode_result decode_group(decode_chars chars) {
         (!group4.has_value() ? ZERO : group4.value());
 
     std::array<std::byte, 3> array = {byte1, byte2, byte3};
-    std::size_t size = !group3.has_value() ? 1 : group4.has_value() ? 2 : 3;
+    std::size_t size = !group3.has_value() ? 1 : !group4.has_value() ? 2 : 3;
 
     return decode_result{array, size, has_padding};
 }
