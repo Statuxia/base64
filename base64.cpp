@@ -6,15 +6,16 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
-static const std::string ALPHABET{
+constexpr std::string_view ALPHABET{
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"};
-static const char PADDING{'='};
-static const std::byte ZERO_BITS_MASK{0b0000'0000};
-static const std::byte LOW_2_BITS_MASK{0b0000'0011};
-static const std::byte LOW_4_BITS_MASK{0b0000'1111};
-static const std::byte LOW_6_BITS_MASK{0b0011'1111};
+constexpr char PADDING{'='};
+constexpr std::byte ZERO_BITS_MASK{0b0000'0000};
+constexpr std::byte LOW_2_BITS_MASK{0b0000'0011};
+constexpr std::byte LOW_4_BITS_MASK{0b0000'1111};
+constexpr std::byte LOW_6_BITS_MASK{0b0011'1111};
 
 struct decode_result {
     std::array<std::byte, 3> bytes{};
