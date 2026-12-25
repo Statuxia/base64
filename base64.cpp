@@ -1,4 +1,5 @@
 #include "base64.h"
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -10,10 +11,10 @@
 static const std::string ALPHABET{
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"};
 static const char PADDING{'='};
-static const std::byte ZERO{0b0};
-static const std::byte SHIFT1{0b11};
-static const std::byte SHIFT2{0b1111};
-static const std::byte SHIFT3{0b111111};
+static const std::byte ZERO_BITS_MASK{0b0000'0000};
+static const std::byte LOW_2_BITS_MASK{0b0000'0011};
+static const std::byte LOW_4_BITS_MASK{0b0000'1111};
+static const std::byte LOW_6_BITS_MASK{0b0011'1111};
 
 struct decode_result {
     std::array<std::byte, 3> bytes{};
@@ -33,14 +34,14 @@ std::string encode_group(const std::span<const std::byte> bytes) {
     const std::optional<std::byte> group1 =
         std::optional<std::byte>{bytes[0] >> 2};
     const std::optional<std::byte> group2 = std::optional<std::byte>{
-        ((bytes[0] & SHIFT1) << 4) | (bytes.size() < 2 ? ZERO : bytes[1] >> 4)};
+        ((bytes[0] & LOW_2_BITS_MASK) << 4) | (bytes.size() < 2 ? ZERO_BITS_MASK : bytes[1] >> 4)};
     const std::optional<std::byte> group3 = bytes.size() < 2
         ? std::nullopt
-        : std::optional<std::byte>{((bytes[1] & SHIFT2) << 2) |
-                                   (bytes.size() < 3 ? ZERO : bytes[2] >> 6)};
+        : std::optional<std::byte>{((bytes[1] & LOW_4_BITS_MASK) << 2) |
+                                   (bytes.size() < 3 ? ZERO_BITS_MASK : bytes[2] >> 6)};
     const std::optional<std::byte> group4 = bytes.size() < 3
         ? std::nullopt
-        : std::optional<std::byte>{bytes[2] & SHIFT3};
+        : std::optional<std::byte>{bytes[2] & LOW_6_BITS_MASK};
 
     std::string encoded;
     encoded.push_back(ALPHABET[std::to_integer<int>(group1.value())]);
@@ -85,9 +86,9 @@ decode_result decode_group(const std::span<const char> chars) {
 
     const std::byte byte1 = group1.value() << 2 | group2.value() >> 4;
     const std::byte byte2 = group2.value() << 4 |
-        (!group3.has_value() ? ZERO : group3.value() >> 2);
-    const std::byte byte3 = (!group3.has_value() ? ZERO : group3.value() << 6) |
-        (!group4.has_value() ? ZERO : group4.value());
+        (!group3.has_value() ? ZERO_BITS_MASK : group3.value() >> 2);
+    const std::byte byte3 = (!group3.has_value() ? ZERO_BITS_MASK : group3.value() << 6) |
+        (!group4.has_value() ? ZERO_BITS_MASK : group4.value());
 
     std::array<std::byte, 3> array = {byte1, byte2, byte3};
     std::size_t size = !group3.has_value() ? 1 : !group4.has_value() ? 2 : 3;
@@ -132,7 +133,7 @@ std::string encode(const std::vector<std::byte> &source) {
         const std::span<const std::byte> sub = view.subspan(index, count);
 
         encoded += encode_group(sub);
-        index += 3;
+        index += count;
     }
 
     return encoded;
@@ -165,7 +166,7 @@ std::vector<std::byte> decode(const std::string &source) {
             bytes.push_back(decode_result.bytes[i]);
         }
         has_padding = decode_result.has_padding | has_padding;
-        index += 4;
+        index += chars.size();
     }
 
     return bytes;
