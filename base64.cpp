@@ -15,12 +15,6 @@ static const std::byte SHIFT1{0b11};
 static const std::byte SHIFT2{0b1111};
 static const std::byte SHIFT3{0b111111};
 
-struct decode_chars {
-    const char *char1;
-    const char *char2;
-    const char *char3;
-    const char *char4;
-};
 struct decode_result {
     std::array<std::byte, 3> bytes{};
     std::size_t size;
@@ -60,29 +54,33 @@ std::string encode_group(const std::span<const std::byte> bytes) {
     return encoded;
 }
 
-decode_result decode_group(decode_chars chars) {
-    std::optional<std::byte> group1 = convert_to_byte_holder(chars.char1, true);
-    std::optional<std::byte> group2 = convert_to_byte_holder(chars.char2, true);
+decode_result decode_group(const std::span<const char> chars) {
+    if (chars.size() != 4) {
+        throw std::invalid_argument("group size must be 4");
+    }
+
+    std::optional<std::byte> group1 = convert_to_byte_holder(&chars[0], true);
+    std::optional<std::byte> group2 = convert_to_byte_holder(&chars[1], true);
     std::optional<std::byte> group3;
     std::optional<std::byte> group4;
     bool has_padding{!group2.has_value()};
 
-    if (*chars.char3 == PADDING) {
+    if (chars[2] == PADDING) {
         has_padding = true;
         group3 = std::nullopt;
     } else if (has_padding) {
         throw std::invalid_argument("char after padding");
     } else {
-        group3 = convert_to_byte_holder(chars.char3);
+        group3 = convert_to_byte_holder(&chars[2]);
     }
 
-    if (*chars.char4 == PADDING) {
+    if (chars[3] == PADDING) {
         has_padding = true;
         group4 = std::nullopt;
     } else if (has_padding) {
         throw std::invalid_argument("char after padding");
     } else {
-        group4 = convert_to_byte_holder(chars.char4);
+        group4 = convert_to_byte_holder(&chars[3]);
     }
 
     const std::byte byte1 = group1.value() << 2 | group2.value() >> 4;
@@ -149,6 +147,7 @@ std::vector<std::byte> decode(const std::string &source) {
         throw std::invalid_argument("source size is not a multiple of four");
     }
 
+    const std::span<const char> view{source};
     std::size_t index{0};
     bool has_padding{false};
     std::vector<std::byte> bytes;
@@ -160,10 +159,7 @@ std::vector<std::byte> decode(const std::string &source) {
                 "invalid padding position. wrong group");
         }
 
-        const decode_chars chars =
-            decode_chars{&source[index], &source[index + 1], &source[index + 2],
-                         &source[index + 3]};
-
+        const std::span<const char> chars = view.subspan(index, 4);
         const decode_result decode_result = decode_group(chars);
         for (std::size_t i{0}; i < decode_result.size; i++) {
             bytes.push_back(decode_result.bytes[i]);
