@@ -34,11 +34,13 @@ std::string encode_group(const std::span<const std::byte> bytes) {
     const std::optional<std::byte> group1 =
         std::optional<std::byte>{bytes[0] >> 2};
     const std::optional<std::byte> group2 = std::optional<std::byte>{
-        ((bytes[0] & LOW_2_BITS_MASK) << 4) | (bytes.size() < 2 ? ZERO_BITS_MASK : bytes[1] >> 4)};
+        ((bytes[0] & LOW_2_BITS_MASK) << 4) |
+        (bytes.size() < 2 ? ZERO_BITS_MASK : bytes[1] >> 4)};
     const std::optional<std::byte> group3 = bytes.size() < 2
         ? std::nullopt
-        : std::optional<std::byte>{((bytes[1] & LOW_4_BITS_MASK) << 2) |
-                                   (bytes.size() < 3 ? ZERO_BITS_MASK : bytes[2] >> 6)};
+        : std::optional<std::byte>{
+              ((bytes[1] & LOW_4_BITS_MASK) << 2) |
+              (bytes.size() < 3 ? ZERO_BITS_MASK : bytes[2] >> 6)};
     const std::optional<std::byte> group4 = bytes.size() < 3
         ? std::nullopt
         : std::optional<std::byte>{bytes[2] & LOW_6_BITS_MASK};
@@ -84,10 +86,21 @@ decode_result decode_group(const std::span<const char> chars) {
         group4 = convert_to_byte_holder(&chars[3]);
     }
 
+    if (!group3.has_value()) {
+        if ((group2.value() & LOW_4_BITS_MASK) != ZERO_BITS_MASK) {
+            throw std::invalid_argument("non-canonical base64 string");
+        }
+    } else if (!group4.has_value()) {
+        if ((group3.value() & LOW_2_BITS_MASK) != ZERO_BITS_MASK) {
+            throw std::invalid_argument("non-canonical base64 string");
+        }
+    }
+
     const std::byte byte1 = group1.value() << 2 | group2.value() >> 4;
     const std::byte byte2 = group2.value() << 4 |
         (!group3.has_value() ? ZERO_BITS_MASK : group3.value() >> 2);
-    const std::byte byte3 = (!group3.has_value() ? ZERO_BITS_MASK : group3.value() << 6) |
+    const std::byte byte3 =
+        (!group3.has_value() ? ZERO_BITS_MASK : group3.value() << 6) |
         (!group4.has_value() ? ZERO_BITS_MASK : group4.value());
 
     std::array<std::byte, 3> array = {byte1, byte2, byte3};

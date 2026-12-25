@@ -91,13 +91,13 @@ void decode_wrong_padding_position() {
     assert(exception_caught);
 }
 
-void decode_wrong_padding_group() {
+void decode_non_canonical_base64_string() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
             decode(MESSAGE_3_ENCODED_BROKEN_2);
     } catch (const std::invalid_argument &e) {
-        assert("invalid padding position. wrong group" ==
+        assert("non-canonical base64 string" ==
                std::string(e.what()));
         exception_caught = true;
     }
@@ -173,8 +173,8 @@ int main() {
     decode_wrong_padding_position();
     std::cout << "✓" << std::endl;
 
-    std::cout << "decode_wrong_padding_group: ";
-    decode_wrong_padding_group();
+    std::cout << "decode_non_canonical_base64_string: ";
+    decode_non_canonical_base64_string();
     std::cout << "✓" << std::endl;
 
     std::cout << "decode_wrong_size: ";
