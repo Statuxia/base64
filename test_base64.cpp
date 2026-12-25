@@ -49,31 +49,31 @@ const std::vector<std::byte> MESSAGE_3_BYTES =
     to_vector(MESSAGE_3); // 'test' vector
 
 void encode_empty_string() {
-    std::string encoded_result = encode({});
+    std::string encoded_result = base64::encode({});
 
     assert("" == encoded_result);
 }
 
 void encode_valid_no_padding() {
-    std::string encoded_result = encode(MESSAGE_1_BYTES);
+    std::string encoded_result = base64::encode(MESSAGE_1_BYTES);
 
     assert(MESSAGE_1_ENCODED == encoded_result);
 }
 
 void encode_valid_one_padding() {
-    std::string encoded_result = encode(MESSAGE_0_BYTES);
+    std::string encoded_result = base64::encode(MESSAGE_0_BYTES);
 
     assert(MESSAGE_0_ENCODED == encoded_result);
 }
 
 void encode_valid_two_padding() {
-    std::string encoded_result = encode(MESSAGE_2_BYTES);
+    std::string encoded_result = base64::encode(MESSAGE_2_BYTES);
 
     assert(MESSAGE_2_ENCODED == encoded_result);
 }
 
 void decode_empty() {
-    std::vector<std::byte> decoded_result = decode({});
+    std::vector<std::byte> decoded_result = base64::decode({});
 
     assert(std::vector<std::byte>{} == decoded_result);
 }
@@ -82,7 +82,7 @@ void decode_wrong_padding_position() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
-            decode(MESSAGE_3_ENCODED_BROKEN);
+            base64::decode(MESSAGE_3_ENCODED_BROKEN);
     } catch (const std::invalid_argument &e) {
         assert("invalid padding position. wrong position" ==
                std::string(e.what()));
@@ -95,7 +95,7 @@ void decode_non_canonical_base64_string() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
-            decode(MESSAGE_3_ENCODED_BROKEN_2);
+            base64::decode(MESSAGE_3_ENCODED_BROKEN_2);
     } catch (const std::invalid_argument &e) {
         assert("non-canonical base64 string" ==
                std::string(e.what()));
@@ -108,7 +108,7 @@ void decode_wrong_size() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
-            decode(MESSAGE_3_ENCODED_BROKEN_3);
+            base64::decode(MESSAGE_3_ENCODED_BROKEN_3);
     } catch (const std::invalid_argument &e) {
         assert("source size is not a multiple of four" ==
                std::string(e.what()));
@@ -121,7 +121,7 @@ void decode_char_not_in_dictionary() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
-            decode(MESSAGE_3_ENCODED_BROKEN_4);
+            base64::decode(MESSAGE_3_ENCODED_BROKEN_4);
     } catch (const std::invalid_argument &e) {
         assert("char '@' is not in base64 dictionary" == std::string(e.what()));
         exception_caught = true;
@@ -133,7 +133,7 @@ void decode_wrong_padding_amount() {
     bool exception_caught = false;
     try {
         std::vector<std::byte> decoded_result =
-            decode(MESSAGE_3_ENCODED_BROKEN_5);
+            base64::decode(MESSAGE_3_ENCODED_BROKEN_5);
     } catch (const std::invalid_argument &e) {
         assert("invalid padding position. wrong position" ==
                std::string(e.what()));
@@ -143,7 +143,7 @@ void decode_wrong_padding_amount() {
 }
 
 void decode_valid() {
-    std::vector<std::byte> decoded_result = decode(MESSAGE_3_ENCODED);
+    std::vector<std::byte> decoded_result = base64::decode(MESSAGE_3_ENCODED);
 
     assert(MESSAGE_3_BYTES == decoded_result);
 }

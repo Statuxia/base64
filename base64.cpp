@@ -131,6 +131,7 @@ std::optional<std::byte> convert_to_byte_holder(const char *c,
 }
 } // namespace
 
+namespace base64 {
 std::string encode(const std::vector<std::byte> &source) {
     if (source.empty()) {
         return {};
@@ -184,3 +185,4 @@ std::vector<std::byte> decode(const std::string &source) {
 
     return bytes;
 }
+} // namespace base64
