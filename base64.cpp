@@ -58,7 +58,7 @@ std::string encode_group(const std::span<const std::byte> bytes) {
     return encoded;
 }
 
-decode_result decode_group(const std::span<const char> chars) {
+decode_result decode_group(const std::string_view chars) {
     if (chars.size() != 4) {
         throw std::invalid_argument("group size must be 4");
     }
@@ -133,19 +133,18 @@ std::optional<std::byte> convert_to_byte_holder(const char *c,
 } // namespace
 
 namespace base64 {
-std::string encode(const std::vector<std::byte> &source) {
+std::string encode(const std::span<const std::byte> source) {
     if (source.empty()) {
         return {};
     }
 
-    const std::span<const std::byte> view{source};
     const std::size_t size{source.size()};
     std::size_t index{0};
     std::string encoded{};
 
     while (index < size) {
         const std::size_t count = std::min<std::size_t>(3, size - index);
-        const std::span<const std::byte> sub = view.subspan(index, count);
+        const std::span<const std::byte> sub = source.subspan(index, count);
 
         encoded += encode_group(sub);
         index += count;
@@ -154,7 +153,7 @@ std::string encode(const std::vector<std::byte> &source) {
     return encoded;
 }
 
-std::vector<std::byte> decode(const std::string &source) {
+std::vector<std::byte> decode(const std::string_view source) {
     if (source.empty()) {
         return {};
     }
@@ -163,7 +162,6 @@ std::vector<std::byte> decode(const std::string &source) {
         throw std::invalid_argument("source size is not a multiple of four");
     }
 
-    const std::span<const char> view{source};
     std::size_t index{0};
     bool has_padding{false};
     std::vector<std::byte> bytes;
@@ -175,7 +173,7 @@ std::vector<std::byte> decode(const std::string &source) {
                 "invalid padding position. wrong group");
         }
 
-        const std::span<const char> chars = view.subspan(index, 4);
+        const std::string_view chars = source.substr(index, 4);
         const decode_result decode_result = decode_group(chars);
         for (std::size_t i{0}; i < decode_result.size; i++) {
             bytes.push_back(decode_result.bytes[i]);

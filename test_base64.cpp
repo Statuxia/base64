@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstddef>
 #include <iostream>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -55,19 +56,22 @@ void encode_empty_string() {
 }
 
 void encode_valid_no_padding() {
-    std::string encoded_result = base64::encode(MESSAGE_1_BYTES);
+    std::string encoded_result =
+        base64::encode(std::span<const std::byte>{MESSAGE_1_BYTES});
 
     assert(MESSAGE_1_ENCODED == encoded_result);
 }
 
 void encode_valid_one_padding() {
-    std::string encoded_result = base64::encode(MESSAGE_0_BYTES);
+    std::string encoded_result =
+        base64::encode(std::span<const std::byte>{MESSAGE_0_BYTES});
 
     assert(MESSAGE_0_ENCODED == encoded_result);
 }
 
 void encode_valid_two_padding() {
-    std::string encoded_result = base64::encode(MESSAGE_2_BYTES);
+    std::string encoded_result =
+        base64::encode(std::span<const std::byte>{MESSAGE_2_BYTES});
 
     assert(MESSAGE_2_ENCODED == encoded_result);
 }
@@ -97,8 +101,7 @@ void decode_non_canonical_base64_string() {
         std::vector<std::byte> decoded_result =
             base64::decode(MESSAGE_3_ENCODED_BROKEN_2);
     } catch (const std::invalid_argument &e) {
-        assert("non-canonical base64 string" ==
-               std::string(e.what()));
+        assert("non-canonical base64 string" == std::string(e.what()));
         exception_caught = true;
     }
     assert(exception_caught);
