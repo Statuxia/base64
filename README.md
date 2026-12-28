@@ -3,7 +3,7 @@
 Библиотека для кодирования байтовой последовательности в base64-строку. base64 представляет из себя 6-битовую кодировку из 64 символов ascii и предоставляет целостную и надежную передачу данных по строковым каналам коммуникаций.
 
 ### Требования:
-Текущая реализация использует <span>, поэтому минимальная версия: C++20. При необходимости можно уйти от использования span для понижения до C++17
+Текущая реализация использует `<span>`, поэтому минимальная версия: C++20. При необходимости можно уйти от использования span для понижения до C++17
 
 ### Использование:
 
@@ -24,10 +24,10 @@ for (unsigned char c : message) {
     bytes.push_back(static_cast<std::byte>(c));
 }
 
-const std::string encoded = encode(bytes);
+const std::string encoded = encode(bytes); // неявное преобразование в std::span<const std::byte>
 std::cout << encoded << std::endl;
 
-const std::vector<std::byte> decoded_bytes = decode(encoded);
+const std::vector<std::byte> decoded_bytes = decode(encoded); // неявное преобразование в std::string_view
 std::string decoded_message;
 for (std::byte b : decoded_bytes) {
     decoded_message.push_back(static_cast<char>(b));
