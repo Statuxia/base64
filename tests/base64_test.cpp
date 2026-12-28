@@ -76,6 +76,20 @@ void encode_valid_two_padding() {
     assert(MESSAGE_2_ENCODED == encoded_result);
 }
 
+void encode_decode_binary_bytes() {
+    const std::vector<std::byte> bytes{
+        std::byte{0x00},
+        std::byte{0x80},
+        std::byte{0xFF},
+    };
+
+    const std::string encoded =
+        base64::encode(std::span<const std::byte>{bytes});
+    const std::vector<std::byte> decoded = base64::decode(encoded);
+
+    assert(bytes == decoded);
+}
+
 void decode_empty() {
     std::vector<std::byte> decoded_result = base64::decode({});
 
@@ -166,6 +180,10 @@ int main() {
 
     std::cout << "encode_valid_two_padding: ";
     encode_valid_two_padding();
+    std::cout << "✓" << std::endl;
+
+    std::cout << "encode_decode_binary_bytes: ";
+    encode_decode_binary_bytes();
     std::cout << "✓" << std::endl;
 
     std::cout << "decode_empty: ";
